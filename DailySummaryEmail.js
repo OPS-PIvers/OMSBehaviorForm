@@ -3,11 +3,34 @@
  * Sends a daily summary of behavior form submissions to administrators at 3PM
  */
 
+// The scheduled 3 PM emails (daily summary and device infraction digest) send
+// nothing before this date ("yyyy-MM-dd", script time zone) and start again on
+// it by themselves. Emails teachers send from the web app are not affected.
+const SCHEDULED_EMAILS_RESUME_ON = '2027-01-04';
+
+/** @return {boolean} True while the scheduled 3 PM emails are paused. */
+function areScheduledEmailsPaused() {
+  const today = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd');
+  return today < SCHEDULED_EMAILS_RESUME_ON;
+}
+
 /**
  * Main function triggered by the time-based trigger at 3PM
- * Gathers all submissions for the day and sends a summary email
+ * Sends the daily summary unless the scheduled emails are paused
  */
 function sendDailySummaryEmail() {
+  if (areScheduledEmailsPaused()) {
+    Logger.log("Daily summary email skipped: paused until " + SCHEDULED_EMAILS_RESUME_ON);
+    return;
+  }
+  buildAndSendDailySummary();
+}
+
+/**
+ * Gathers all submissions for the day and sends a summary email.
+ * The menu's test action calls this directly, so it works during a pause.
+ */
+function buildAndSendDailySummary() {
   loadConstants();
   try {
     Logger.log("Running daily summary email function");
@@ -33,7 +56,7 @@ function sendDailySummaryEmail() {
     
     Logger.log("Daily summary email sent successfully");
   } catch (error) {
-    Logger.log("Error in sendDailySummaryEmail: " + error.toString());
+    Logger.log("Error in buildAndSendDailySummary: " + error.toString());
     Logger.log("Stack trace: " + error.stack);
     
     // Send error notification to tech support or admin
@@ -780,7 +803,7 @@ function sendTestDailySummaryEmail() {
   loadConstants();
   try {
     // Call the daily summary function but with a specific message
-    sendDailySummaryEmail();
+    buildAndSendDailySummary();
     
     return {
       success: true,

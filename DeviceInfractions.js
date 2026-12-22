@@ -347,11 +347,18 @@ function writeDeviceDirectoryHeaders(directory, settings) {
  * Time-driven trigger handler (daily, 3 PM). Recounts, then emails the
  * recipients a table of students whose quarter count reached a multiple of the
  * alert step that hasn't been reported yet. Sends nothing when no one did.
+ * While the scheduled emails are paused it only recounts; nothing is added to
+ * the alert log, so those students are in the first digest after the pause.
  */
 function sendDeviceInfractionDigest() {
   const result = recountDeviceInfractions();
   const settings = result.settings;
   const ss = SpreadsheetApp.getActiveSpreadsheet();
+
+  if (areScheduledEmailsPaused()) {
+    Logger.log('Device infraction digest: paused until ' + SCHEDULED_EMAILS_RESUME_ON + ', nothing sent.');
+    return;
+  }
 
   if (!settings.recipients) {
     Logger.log('Device infraction digest: no recipients saved, nothing sent.');
